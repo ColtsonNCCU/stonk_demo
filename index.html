@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STONKS：股神大師（暫定） — 金融卡牌策略 Demo</title>
+  <style>
+    :root {
+      --bg-main: #0B0F19;
+      --bg-panel: #111827;
+      --border-color: #1F2937;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --bull-red: #EF4444;
+      --bear-green: #22C55E;
+      --buy-blue: #3B82F6;
+      --sell-red: #EF4444;
+      --action-orange: #F97316;
+      --amp-purple: #A855F7;
+      --env-gray: #6B7280;
+      --accent-amber: #F59E0B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #111827; }
+    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4B5563; }
+
+    /* ================= Main Menu ================= */
+    .main-menu {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top, #172036 0%, #0B0F19 65%);
+      min-height: 100vh;
+    }
+
+    .menu-card {
+      background: var(--bg-panel);
+      border: 1px solid #283548;
+      border-radius: 16px;
+      padding: 36px 32px;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .menu-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #F87171, #60A5FA, #C084FC);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .menu-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .menu-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 520px) {
+      .menu-buttons {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-btn {
+      border-radius: 12px;
+      padding: 22px 16px;
+      border: 2px solid #374151;
+      background: #0d1320;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn-single {
+      cursor: pointer;
+      border-color: #3B82F6;
+      background: linear-gradient(145deg, rgba(37, 99, 235, 0.2), rgba(17, 24, 39, 0.95));
+    }
+
+    .mode-btn-single:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(59, 130, 246, 0.3);
+      border-color: #60A5FA;
+    }
+
+    .mode-btn-multi {
+      cursor: not-allowed;
+      opacity: 0.62;
+      border-color: #374151;
+      background: #0b101b;
+    }
+
+    .mode-btn-title { font-size: 18px; font-weight: 900; }
+    .mode-btn-desc { font-size: 12px; color: var(--text-muted); }
+
+    .mode-badge-disabled {
+      font-size: 11px;
+      font-weight: 800;
+      color: #FCD34D;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    /* ================= Top Status Bar ================= */
+    .top-bar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .stat-value {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .goal-box {
+      min-width: 210px;
+      background: #0d1320;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #1F2937;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3B82F6, #A855F7);
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    /* ================= Main Workspace ================= */
+    .main-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px 14px;
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+      min-width: 0;
+    }
+
+    /* Row 1: Chart + Env/Log */
+    .visual-row {
+      display: grid;
+      grid-template-columns: 62fr 38fr;
+      gap: 10px;
+      min-height: 290px;
+      min-width: 0;
+    }
+
+    @media (max-width: 960px) {
+      .visual-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .panel-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-color);
+      background: #0e1421;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #D1D5DB;
+      gap: 8px;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 250px;
+      width: 100%;
+      background: #090d16;
+    }
+
+    #klineCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-overlay {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 10px;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .chart-price {
+      font-size: 20px;
+      font-weight: 800;
+      color: #FFFFFF;
+    }
+
+    .chart-delta {
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .chart-sr {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .floating-delta {
+      position: absolute;
+      top: 14px;
+      right: 80px;
+      font-size: 16px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .floating-delta.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .right-side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* Environment Zone */
+    .env-zone {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .env-cards-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 12px;
+      padding: 2px 0;
+    }
+
+    .env-slot-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .env-slot-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .log-list {
+      flex: 1;
+      min-height: 120px;
+      max-height: 175px;
+      overflow-y: auto;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .log-item {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #0d1320;
+      border-left: 3px solid #374151;
+      line-height: 1.4;
+    }
+
+    .log-item.log-system { border-left-color: #6366F1; }
+    .log-item.log-bull { border-left-color: var(--bull-red); }
+    .log-item.log-bear { border-left-color: var(--bear-green); }
+    .log-item.log-warn { border-left-color: var(--accent-amber); background: rgba(245, 158, 11, 0.08); }
+    .log-item.log-env { border-left-color: #9CA3AF; background: rgba(156, 163, 175, 0.1); }
+
+    /* Row 2: Action Slots + Controls */
+    .action-row {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr 210px;
+      gap: 14px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    @media (max-width: 900px) {
+      .action-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(110px, 1fr));
+      gap: 10px;
+      min-width: 0;
+    }
+
+    @media (max-width: 640px) {
+      .slots-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .action-slot {
+      min-height: 184px;
+      background: #0b101b;
+      border: 2px dashed #374151;
+      border-radius: 10px;
+      padding: 20px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .action-slot.drag-over {
+      border-color: #60A5FA;
+      background: rgba(59, 130, 246, 0.1);
+      transform: scale(1.02);
+    }
+
+    .action-slot.amp-over {
+      border-color: var(--amp-purple);
+      box-shadow: 0 0 18px rgba(168, 85, 247, 0.55);
+    }
+
+    .action-slot.active-resolving {
+      border: 2px solid var(--accent-amber);
+      box-shadow: 0 0 20px rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .action-slot.locked-skip {
+      border: 2px dashed #4B5563;
+      background: repeating-linear-gradient(
+        45deg,
+        #0b101b,
+        #0b101b 8px,
+        #131a29 8px,
+        #131a29 16px
+      );
+      opacity: 0.75;
+    }
+
+    .slot-title {
+      position: absolute;
+      top: 5px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .slot-placeholder {
+      font-size: 11px;
+      color: #6B7280;
+      text-align: center;
+      padding: 0 6px;
+      white-space: pre-line;
+    }
+
+    .amp-badge {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      background: var(--amp-purple);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      z-index: 5;
+    }
+
+    .slot-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-resolve {
+      background: linear-gradient(135deg, #2563EB, #4F46E5);
+      color: #FFFFFF;
+      font-size: 15px;
+      padding: 13px 16px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-resolve:not(:disabled):hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #1F2937;
+      color: #D1D5DB;
+      border: 1px solid #374151;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #374151;
+      color: #FFFFFF;
+    }
+
+    .btn-speed.fast {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--accent-amber);
+      color: #FCD34D;
+    }
+
+    .resolve-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Row 3: Bottom Cards & Decks (Mobile Horizontal Scroll) */
+    .cards-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 280px;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    @media (max-width: 960px) {
+      .cards-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .deck-panel-single, .hand-panel, .decks-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hand-zone {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+      gap: 10px;
+      padding: 8px 6px;
+      min-height: 176px;
+      align-items: center;
+      border-radius: 8px;
+      background: #0b101b;
+      border: 1px dashed #263143;
+      min-width: 0;
+    }
+
+    .hand-zone.drag-over {
+      border-color: #60A5FA;
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .decks-scroll-wrap {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scroll-snap-type: x proximity;
+      gap: 10px;
+      padding-bottom: 4px;
+      min-width: 0;
+    }
+
+    .deck-box {
+      flex: 0 0 auto;
+      min-width: 122px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: #0b101b;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px;
+      scroll-snap-align: start;
+    }
+
+    .deck-meta {
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    /* ================= 5:7 Card Spec & Card Backs ================= */
+    .game-card {
+      width: 106px;
+      min-width: 106px;
+      aspect-ratio: 5 / 7;
+      height: auto;
+      background: #FFFFFF;
+      color: #111827;
+      border-radius: 10px;
+      padding: 8px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: grab;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      scroll-snap-align: start;
+    }
+
+    .game-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .game-card:active { cursor: grabbing; }
+
+    .game-card.in-slot {
+      width: 100%;
+      max-width: 108px;
+      min-width: 0;
+      aspect-ratio: 5 / 7;
+      height: auto;
+    }
+
+    .game-card.env-card {
+      width: 96px;
+      min-width: 96px;
+      cursor: default;
+    }
+
+    .card-buy { border: 3px solid var(--buy-blue); }
+    .card-sell { border: 3px solid var(--sell-red); }
+    .card-action { border: 3px solid var(--action-orange); }
+    .card-amp { border: 3px solid var(--amp-purple); }
+    .card-env { border: 3px solid var(--env-gray); }
+
+    .card-type-tag {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      align-self: flex-start;
+      color: #FFFFFF;
+    }
+
+    .tag-buy { background: var(--buy-blue); }
+    .tag-sell { background: var(--sell-red); }
+    .tag-action { background: var(--action-orange); }
+    .tag-amp { background: var(--amp-purple); }
+    .tag-env { background: var(--env-gray); }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: #111827;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .card-desc {
+      font-size: 10px;
+      color: #4B5563;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .card-return-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: none;
+      background: #E5E7EB;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .card-return-btn:hover {
+      background: #EF4444;
+      color: #FFFFFF;
+    }
+
+    /* Card Backs */
+    .card-back {
+      width: 106px;
+      min-width: 106px;
+      aspect-ratio: 5 / 7;
+      border-radius: 10px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 12px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+      border: 3px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .card-back::after {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 6px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+    }
+
+    .card-back.env-size {
+      width: 96px;
+      min-width: 96px;
+    }
+
+    .back-orange {
+      background: repeating-linear-gradient(135deg, #EA580C, #EA580C 8px, #C2410C 8px, #C2410C 16px);
+      border-color: #FB923C;
+    }
+
+    .back-blue {
+      background: repeating-linear-gradient(135deg, #2563EB, #2563EB 8px, #1D4ED8 8px, #1D4ED8 16px);
+      border-color: #60A5FA;
+    }
+
+    .back-red {
+      background: repeating-linear-gradient(135deg, #DC2626, #DC2626 8px, #B91C1C 8px, #B91C1C 16px);
+      border-color: #F87171;
+    }
+
+    .back-gray {
+      background: repeating-linear-gradient(135deg, #4B5563, #4B5563 8px, #374151 8px, #374151 16px);
+      border-color: #9CA3AF;
+    }
+
+    .deck-stack-wrapper {
+      position: relative;
+      display: inline-block;
+    }
+
+    .deck-under-layer {
+      position: absolute;
+      inset: 0;
+      transform: translate(4px, 4px);
+      border-radius: 10px;
+      opacity: 0.75;
+      z-index: 0;
+    }
+
+    .deck-top-layer {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ================= Animations ================= */
+    @keyframes shuffleJiggle {
+      0% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-10px) rotate(-5deg); }
+      40% { transform: translateX(10px) rotate(5deg); }
+      60% { transform: translateX(-8px) rotate(-3deg); }
+      80% { transform: translateX(6px) rotate(2deg); }
+      100% { transform: translateX(0) rotate(0deg); }
+    }
+
+    .anim-shuffle {
+      animation: shuffleJiggle 0.55s ease-in-out 2;
+    }
+
+    @keyframes flipBackOut {
+      0% { transform: perspective(600px) rotateY(0deg) scale(1); }
+      100% { transform: perspective(600px) rotateY(90deg) scale(0.96); }
+    }
+
+    .anim-flip-back-out {
+      animation: flipBackOut 0.16s ease-in forwards;
+    }
+
+    @keyframes flipReveal {
+      0% { transform: perspective(600px) rotateY(-90deg) scale(0.96); opacity: 0.85; }
+      100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+    }
+
+    .anim-flip-in {
+      animation: flipReveal 0.32s ease-out forwards;
+    }
+
+    @keyframes envFlyUpOut {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-42px) scale(0.9); opacity: 0; }
+    }
+
+    .anim-env-out {
+      animation: envFlyUpOut 0.35s ease-in forwards;
+    }
+
+    @keyframes cardRiseAndBurn {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+        filter: brightness(1);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+      }
+      40% {
+        transform: translateY(-22px) scale(1.05);
+        opacity: 1;
+        filter: brightness(1.25) sepia(0.5) hue-rotate(-25deg);
+        box-shadow: 0 0 22px rgba(249, 115, 22, 0.95), 0 0 40px rgba(239, 68, 68, 0.8);
+      }
+      100% {
+        transform: translateY(-56px) scale(0.72);
+        opacity: 0;
+        filter: brightness(1.8) blur(3px);
+        box-shadow: 0 0 30px rgba(239, 68, 68, 0);
+      }
+    }
+
+    .anim-burn-out {
+      animation: cardRiseAndBurn var(--burn-dur, 450ms) ease-in forwards;
+      pointer-events: none;
+    }
+
+    .flying-clone {
+      position: fixed;
+      z-index: 200;
+      pointer-events: none;
+      margin: 0 !important;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.34s ease;
+    }
+
+    /* ================= Modals (Floating Opening & Endgame) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      transition: opacity 0.35s ease;
+    }
+
+    .modal-backdrop.fading-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .modal-card {
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid #374151;
+      border-radius: 14px;
+      max-width: 860px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 900;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .goal-banner {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(168, 85, 247, 0.18));
+      border: 1px solid #6366F1;
+      border-radius: 10px;
+      padding: 12px 14px;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .goal-banner.fly-up {
+      transform: translateY(-48px) scale(0.95);
+      opacity: 0;
+    }
+
+    .preview-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .preview-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mini-card {
+      background: #FFFFFF;
+      color: #111827;
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-size: 12px;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      width: 96px;
+      min-width: 96px;
+      aspect-ratio: 5 / 7;
+      height: auto;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .mini-card span.mini-desc {
+      font-size: 9px;
+      font-weight: 500;
+      color: #4B5563;
+      line-height: 1.2;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: #0b101b;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .result-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .text-red { color: var(--bull-red); }
+    .text-green { color: var(--bear-green); }
+    .text-amber { color: var(--accent-amber); }
+    .text-blue { color: #60A5FA; }
+    .text-purple { color: #C084FC; }
+  </style>
+</head>
+<body>
+
+  <!-- Main Menu Screen -->
+  <section id="main-menu" class="main-menu">
+    <div class="menu-card">
+      <div>
+        <div class="menu-title">STONKS：股神大師（暫定）</div>
+        <div class="menu-subtitle">金融卡牌策略對局 Demo · 15 回合資產翻倍挑戰</div>
+      </div>
+      <div class="menu-buttons">
+        <button id="btn-mode-single" type="button" class="mode-btn mode-btn-single">
+          <span style="font-size:28px;">👤</span>
+          <span class="mode-btn-title">單人模式</span>
+          <span class="mode-btn-desc">15 回合金融策略對局</span>
+        </button>
+        <button id="btn-mode-multi" type="button" class="mode-btn mode-btn-multi" disabled aria-disabled="true">
+          <span style="font-size:28px;">👥</span>
+          <span class="mode-btn-title">雙人模式</span>
+          <span class="mode-badge-disabled">Demo版暫不開放</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Game Shell -->
+  <div id="game-shell" class="hidden" style="display:flex; flex-direction:column; flex:1;">
+    <!-- Top Status Bar -->
+    <header class="top-bar">
+      <div class="status-group">
+        <div class="stat-box">
+          <span class="stat-label">當前回合</span>
+          <span class="stat-value mono" id="ui-round">1 / 15</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">可用現金</span>
+          <span class="stat-value mono" id="ui-cash">$10,000</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">持股數 / 借款</span>
+          <span class="stat-value mono" id="ui-shares">0 股 ($0 借)</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">目前持股淨損益</span>
+          <span class="stat-value mono" id="ui-pnl">$0 (0.0%)</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">總資產 (淨值)</span>
+          <span class="stat-value mono" id="ui-networth">$10,000</span>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <div class="goal-box" id="ui-goal-box">
+          <div class="goal-header">
+            <span id="ui-goal-name" class="text-blue" style="font-weight:800;">目標：載入中</span>
+            <span id="ui-goal-pct" class="mono">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="ui-goal-bar" class="progress-fill"></div>
+          </div>
+          <div id="ui-goal-desc" style="font-size:10px; color:#9CA3AF; margin-top:3px;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+      <!-- Row 1: Chart + Environment & Log -->
+      <section class="visual-row">
+        <div class="panel">
+          <div class="panel-header">
+            <span>📈 綜合指數 K 線圖（最多顯示 30 根 · 1 格 = 1 根）</span>
+            <span class="mono" style="font-size:11px; color:#9CA3AF;">紅漲綠跌 · 波動 -4%~+4%</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="klineCanvas"></canvas>
+            <div class="chart-overlay">
+              <div>
+                <span class="chart-price mono" id="ui-stock-price">$1,500</span>
+                <span class="chart-delta mono" id="ui-stock-delta">0.00%</span>
+              </div>
+              <div class="chart-sr mono" id="ui-sr-info">支撐: $-- | 壓力: $--</div>
+            </div>
+            <div id="ui-floating-delta" class="floating-delta mono"></div>
+          </div>
+        </div>
+
+        <div class="right-side-col">
+          <!-- Environment Deck + Active Env Card -->
+          <div class="env-zone">
+            <div class="panel-header" style="background:transparent; border:none; padding:0;">
+              <span>🌐 場地環境區（每 3 回合切換）</span>
+              <span class="mono" id="ui-env-turns" style="font-size:11px; color:#FCD34D;">剩餘 - 回合</span>
+            </div>
+            <div class="env-cards-row">
+              <div class="env-slot-wrap">
+                <div class="env-slot-label">環境牌庫 (<span id="ui-env-deck-count">6</span>)</div>
+                <div id="ui-env-deck-stack" class="deck-stack-wrapper">
+                  <div class="card-back back-gray env-size deck-under-layer"></div>
+                  <div id="ui-env-deck-card" class="card-back back-gray env-size deck-top-layer">環境牌</div>
+                </div>
+              </div>
+              <div class="env-slot-wrap">
+                <div class="env-slot-label">當前生效環境</div>
+                <div id="ui-env-active-slot" style="min-height:134px; display:flex; align-items:center; justify-content:center;">
+                  <div class="card-back back-gray env-size" style="opacity:0.4;">尚未抽牌</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Event Log -->
+          <div class="panel" style="flex:1;">
+            <div class="panel-header">
+              <span>📜 即時事件日誌</span>
+              <span class="mono" style="font-size:11px; color:#9CA3AF;" id="ui-deck-counts">牌庫: 13 | 棄牌: 0</span>
+            </div>
+            <div class="log-list" id="ui-log-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Row 2: Action Slots & Controls -->
+      <section class="action-row">
+        <div class="slots-grid" id="ui-slots-grid"></div>
+
+        <div class="slot-controls">
+          <button id="btn-resolve" class="btn btn-resolve" disabled>
+            ⚡ 開始結算
+          </button>
+          <div class="resolve-hint" id="ui-resolve-hint">請依序填滿 4 個行動格</div>
+          <button id="btn-speed" class="btn btn-secondary btn-speed">
+            ⏩ 動畫速度：正常
+          </button>
+          <button id="btn-clear-slots" class="btn btn-secondary">
+            ↩️ 清空行動格
+          </button>
+        </div>
+      </section>
+
+      <!-- Row 3: Action/Amp Deck + Hand + Buy/Sell Decks (Horizontal Scroll Friendly) -->
+      <section class="cards-row">
+        <!-- Action/Amp Deck (Orange Back) -->
+        <div class="deck-panel-single">
+          <div class="deck-meta">
+            <span style="color:#FB923C;">行動/增幅牌庫</span>
+            <span class="mono" id="ui-action-deck-count">13張</span>
+          </div>
+          <div style="display:flex; justify-content:center; align-items:center; flex:1;">
+            <div id="ui-action-deck-stack" class="deck-stack-wrapper">
+              <div class="card-back back-orange deck-under-layer"></div>
+              <div id="ui-action-deck-card" class="card-back back-orange deck-top-layer">行動／增幅</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hand Zone -->
+        <div class="hand-panel">
+          <div class="panel-header" style="background:transparent; border:none; padding:0;">
+            <span>🃏 手牌區（左右滑動瀏覽 · 依序填入 1→4 格 · 先進後出）</span>
+            <span class="mono" style="font-size:11px; color:#9CA3AF;" id="ui-hand-count">手牌: 0 張</span>
+          </div>
+          <div class="hand-zone" id="ui-hand-zone"></div>
+        </div>
+
+        <!-- Buy/Sell Decks (Blue & Red Backs) -->
+        <div class="decks-panel">
+          <div class="panel-header" style="background:transparent; border:none; padding:0;">
+            <span>📚 買／賣牌疊（左右滑動）</span>
+          </div>
+          <div class="decks-scroll-wrap">
+            <div class="deck-box">
+              <div class="deck-meta">
+                <span class="text-blue">買入牌疊</span>
+                <span class="mono" id="ui-buy-count">20張</span>
+              </div>
+              <div class="deck-stack-wrapper">
+                <div class="card-back back-blue deck-under-layer"></div>
+                <div id="ui-buy-top" class="deck-top-layer"></div>
+              </div>
+            </div>
+            <div class="deck-box">
+              <div class="deck-meta">
+                <span class="text-red">賣出牌疊</span>
+                <span class="mono" id="ui-sell-count">17張</span>
+              </div>
+              <div class="deck-stack-wrapper">
+                <div class="card-back back-red deck-under-layer"></div>
+                <div id="ui-sell-top" class="deck-top-layer"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Floating Opening Deck Reveal Modal -->
+  <div id="modal-opening" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>💼 本局配置確認 — STONKS：股神大師（暫定）</span>
+        <span class="mono" style="font-size:12px; color:#9CA3AF;">15 回合單人對局</span>
+      </div>
+
+      <div class="goal-banner" id="open-goal-banner">
+        <div style="font-size:12px; color:#c7d2fe; font-weight:700;">🎯 本局隨機對局目標</div>
+        <div id="open-goal-title" style="font-size:18px; font-weight:900; color:#FFFFFF; margin:4px 0;"></div>
+        <div id="open-goal-desc" style="font-size:13px; color:#D1D5DB;"></div>
+      </div>
+
+      <div>
+        <div class="preview-section-title">🌐 本局抽到的 3 張環境牌（將飛入灰色環境牌庫並洗牌）</div>
+        <div id="open-env-list" class="preview-grid"></div>
+      </div>
+
+      <div>
+        <div class="preview-section-title">⚡ 本局抽到的 7 張行動牌 ＋ 🔮 6 張增幅牌（將飛入橙色牌庫並洗牌）</div>
+        <div id="open-action-amp-list" class="preview-grid"></div>
+      </div>
+
+      <button id="btn-start-match" class="btn btn-resolve" style="width:100%; margin-top:4px;">
+        🚀 確認配置並洗牌開局
+      </button>
+    </div>
+  </div>
+
+  <!-- End-of-Game Settlement Modal -->
+  <div id="modal-endgame" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-title">
+        <span id="end-title">🏁 對局結束</span>
+      </div>
+      <p id="end-subtitle" style="font-size:14px; color:#D1D5DB; line-height:1.5;"></p>
+
+      <div class="result-grid">
+        <div class="result-item">
+          <span class="stat-label">最終總資產 (淨值)</span>
+          <span class="stat-value mono" id="end-networth">$0</span>
+        </div>
+        <div class="result-item">
+          <span class="stat-label">最終可用現金</span>
+          <span class="stat-value mono" id="end-cash">$0</span>
+        </div>
+        <div class="result-item">
+          <span class="stat-label">最終持股數 / 剩餘借款</span>
+          <span class="stat-value mono" id="end-shares">0 股</span>
+        </div>
+        <div class="result-item">
+          <span class="stat-label">最終股價</span>
+          <span class="stat-value mono" id="end-price">$0</span>
+        </div>
+        <div class="result-item" style="grid-column: span 2;">
+          <span class="stat-label">對局目標檢核</span>
+          <span class="stat-value" id="end-goal-result"></span>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button id="btn-restart" class="btn btn-resolve" style="width:100%;">
+          🔄 再來一局
+        </button>
+        <button id="btn-back-menu" class="btn btn-secondary" style="width:100%;">
+          🏠 回到主頁
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 遊戲資料定義
+      // ==========================================
+      const INITIAL_CASH = 10000;
+      const INITIAL_PRICE = 1500;
+      const TOTAL_ROUNDS = 15;
+      const MAX_VISIBLE_CANDLES = 30;
+
+      const CARD_TEMPLATES = {
+        buy_conservative: { key: 'buy_conservative', name: '保守行動', type: 'buy', typeLabel: '買入', desc: '以當前價格買入 1 股' },
+        buy_aggressive: { key: 'buy_aggressive', name: '強勢進場', type: 'buy', typeLabel: '買入', desc: '2 倍槓桿買入，並立即抽 2 張牌' },
+        buy_allin: { key: 'buy_allin', name: '5倍梭哈槓桿', type: 'buy', typeLabel: '買入', desc: '5 倍槓桿買入，本回合其餘格鎖定空過' },
+        sell_normal: { key: 'sell_normal', name: '正常賣出', type: 'sell', typeLabel: '賣出', desc: '以當前價格賣出 1 股' },
+        sell_escape: { key: 'sell_escape', name: '強制逃脫', type: 'sell', typeLabel: '賣出', desc: '跌停價 (×0.9) 賣出 1 股，棄掉所有手牌' },
+        amp_predict: { key: 'amp_predict', name: '精準預測', type: 'amp', typeLabel: '增幅', desc: '買入價 ×0.8 或賣出價 ×1.2 (可疊加)' },
+        act_good_news: { key: 'act_good_news', name: '利好消息', type: 'action', typeLabel: '行動', desc: '結算後股價漲幅 +5%' },
+        act_fake_news: { key: 'act_fake_news', name: '假消息', type: 'action', typeLabel: '行動', desc: '漲幅 +10%，20% 機率被識破改為 -5%' },
+        act_bad_news: { key: 'act_bad_news', name: '負面新聞', type: 'action', typeLabel: '行動', desc: '結算後股價跌幅 -5%' },
+        act_smear: { key: 'act_smear', name: '惡意抹黑', type: 'action', typeLabel: '行動', desc: '連 2 回合 -10%；10% 被抓罰 1 股金額' }
+      };
+
+      const ENV_TEMPLATES = {
+        wolf: { key: 'wolf', name: '華爾街之狼', desc: '交易正價差獲利 ×2 倍' },
+        depression: { key: 'depression', name: '市場蕭條', desc: '翻開當回合第 1 格波動 -10%，隨後無影響' },
+        ceo_affair: { key: 'ceo_affair', name: 'CEO外遇', desc: '每次結算隨機波動固定 -5%' },
+        national_fund: { key: 'national_fund', name: '國安基金進場', desc: '護盤機制：股價不跌破進場基準價' }
+      };
+
+      const GOALS_POOL = [
+        {
+          id: 'nine_thirteen',
+          name: '九出十三歸',
+          desc: '第 15 回合結束時，總資產 ≥ $15,000 且現金 ≥ $13,000',
+          check: (s) => getNetWorth(s) >= 15000 && s.cash >= 13000,
+          progress: (s) => Math.min(100, Math.round(((getNetWorth(s) / 15000) * 0.5 + (Math.max(0, s.cash) / 13000) * 0.5) * 100))
+        },
+        {
+          id: 'tycoon',
+          name: '實業大亨',
+          desc: '第 15 回合結束時，現金 ≥ $13,000 且持股數 ≥ 3 股',
+          check: (s) => s.cash >= 13000 && s.shares >= 3,
+          progress: (s) => Math.min(100, Math.round(((Math.max(0, s.cash) / 13000) * 0.7 + (Math.min(3, s.shares) / 3) * 0.3) * 100))
+        },
+        {
+          id: 'whale',
+          name: '資本巨鱷',
+          desc: '第 15 回合結束時，總資產 ≥ $18,000',
+          check: (s) => getNetWorth(s) >= 18000,
+          progress: (s) => Math.min(100, Math.round((getNetWorth(s) / 18000) * 100))
+        }
+      ];
+
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      let uidCounter = 1;
+      function makeCard(templateKey) {
+        return { ...CARD_TEMPLATES[templateKey], uid: 'c_' + (uidCounter++) };
+      }
+
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+      // ==========================================
+      // 2. K 線圖序列動畫引擎 (最多 30 根 + 緩入緩出)
+      // ==========================================
+      const ChartEngine = {
+        history: [],
+        current: null,
+
+        getNiceStep(range, maxTicks = 4) {
+          const roughStep = range / maxTicks;
+          if (roughStep <= 0) return 10;
+          const exponent = Math.floor(Math.log10(roughStep));
+          const fraction = roughStep / Math.pow(10, exponent);
+          let niceFraction;
+          if (fraction < 1.5) niceFraction = 1;
+          else if (fraction < 3) niceFraction = 2;
+          else if (fraction < 7) niceFraction = 5;
+          else niceFraction = 10;
+          return niceFraction * Math.pow(10, exponent);
+        },
+
+        getSupportResistance() {
+          const recent = this.history.slice(-10);
+          if (recent.length === 0) return { support: INITIAL_PRICE, resistance: INITIAL_PRICE };
+          return {
+            support: Math.min(...recent.map(c => c.low)),
+            resistance: Math.max(...recent.map(c => c.high))
+          };
+        },
+
+        sampleRandomDelta(price) {
+          const { support, resistance } = this.getSupportResistance();
+          if (price <= support * 1.005) {
+            return Math.random() < 0.70 ? (Math.random() * 0.04) : (-Math.random() * 0.04);
+          } else if (price >= resistance * 0.995) {
+            return Math.random() < 0.70 ? (-Math.random() * 0.04) : (Math.random() * 0.04);
+          }
+          return (Math.random() * 0.08) - 0.04;
+        },
+
+        clear() {
+          this.history = [];
+          this.current = null;
+          this.render();
+        },
+
+        animateCandleMove(fromPrice, toPrice, durationMs) {
+          return new Promise((resolve) => {
+            if (!this.current) {
+              this.current = { open: fromPrice, high: fromPrice, low: fromPrice, close: fromPrice };
+            }
+            if (durationMs <= 0 || fromPrice === toPrice) {
+              this.current.close = toPrice;
+              this.current.high = Math.max(this.current.high, toPrice);
+              this.current.low = Math.min(this.current.low, toPrice);
+              this.render();
+              resolve();
+              return;
+            }
+            const start = performance.now();
+            const step = (now) => {
+              const t = Math.min(1, (now - start) / durationMs);
+              const eased = easeInOut(t);
+              const val = Math.round(fromPrice + (toPrice - fromPrice) * eased);
+              this.current.close = val;
+              this.current.high = Math.max(this.current.high, val);
+              this.current.low = Math.min(this.current.low, val);
+              this.render();
+              if (t < 1) {
+                requestAnimationFrame(step);
+              } else {
+                this.current.close = toPrice;
+                this.current.high = Math.max(this.current.high, toPrice);
+                this.current.low = Math.min(this.current.low, toPrice);
+                this.render();
+                resolve();
+              }
+            };
+            requestAnimationFrame(step);
+          });
+        },
+
+        commitCurrentCandle() {
+          if (this.current) {
+            this.history.push({ ...this.current });
+            if (this.history.length > MAX_VISIBLE_CANDLES) {
+              this.history.shift();
+            }
+            this.current = null;
+          }
+          this.render();
+        },
+
+        async animateOpening10Candles() {
+          this.history = [];
+          this.current = null;
+          let price = INITIAL_PRICE;
+          const perCandleMs = state.fastMode ? 280 : 720;
+
+          for (let i = 0; i < 10; i++) {
+            const open = price;
+            const delta = this.sampleRandomDelta(price);
+            const targetClose = Math.max(50, Math.round(open * (1 + delta)));
+            this.current = { open, high: open, low: open, close: open };
+            await this.animateCandleMove(open, targetClose, perCandleMs);
+            this.commitCurrentCandle();
+            price = targetClose;
+          }
+          return price;
+        },
+
+        render() {
+          const canvas = document.getElementById('klineCanvas');
+          if (!canvas || !canvas.parentElement) return;
+          const ctx = canvas.getContext('2d');
+          const rect = canvas.parentElement.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          canvas.width = rect.width;
+          canvas.height = rect.height;
+
+          const w = canvas.width;
+          const h = canvas.height;
+          const padTop = 18;
+          const padBottom = 18;
+          const plotH = Math.max(40, h - padTop - padBottom);
+          const rightAxisW = 65;
+
+          ctx.clearRect(0, 0, w, h);
+
+          const allCandles = this.current ? [...this.history, this.current] : [...this.history];
+          const candles = allCandles.slice(-MAX_VISIBLE_CANDLES);
+          if (candles.length === 0) return;
+
+          const minP = Math.min(...candles.map(c => c.low));
+          const maxP = Math.max(...candles.map(c => c.high));
+          const range = Math.max(20, maxP - minP);
+
+          const step = this.getNiceStep(range, 4);
+          let niceMin = Math.floor(minP / step) * step;
+          let niceMax = Math.ceil(maxP / step) * step;
+          if (niceMax <= niceMin) niceMax = niceMin + step;
+
+          const priceToY = (p) => padTop + plotH - ((p - niceMin) / (niceMax - niceMin)) * plotH;
+
+          // Grid & Y-axis labels
+          ctx.strokeStyle = '#1F2937';
+          ctx.lineWidth = 1;
+          ctx.fillStyle = '#9CA3AF';
+          ctx.font = '11px monospace';
+
+          for (let p = niceMin; p <= niceMax + step * 0.01; p += step) {
+            const y = priceToY(p);
+            if (y >= padTop - 4 && y <= h - padBottom + 4) {
+              ctx.beginPath();
+              ctx.moveTo(0, y);
+              ctx.lineTo(w - rightAxisW, y);
+              ctx.stroke();
+              ctx.fillText('$' + Math.round(p).toLocaleString(), w - rightAxisW + 6, y + 4);
+            }
+          }
+
+          // Guard floor line
+          if (state.env && state.env.key === 'national_fund' && state.guardFloorPrice) {
+            const floorY = priceToY(state.guardFloorPrice);
+            if (floorY >= padTop && floorY <= h - padBottom) {
+              ctx.save();
+              ctx.setLineDash([5, 4]);
+              ctx.strokeStyle = '#A855F7';
+              ctx.beginPath();
+              ctx.moveTo(0, floorY);
+              ctx.lineTo(w - rightAxisW, floorY);
+              ctx.stroke();
+              ctx.fillStyle = '#C084FC';
+              ctx.fillText('護盤線', 10, floorY - 4);
+              ctx.restore();
+            }
+          }
+
+          // Fixed 30 slots width (left-to-right shifting when > 30)
+          const barW = (w - rightAxisW - 20) / MAX_VISIBLE_CANDLES;
+
+          candles.forEach((c, idx) => {
+            const x = 10 + idx * barW;
+            const yOpen = priceToY(c.open);
+            const yClose = priceToY(c.close);
+            const yHigh = priceToY(c.high);
+            const yLow = priceToY(c.low);
+            const isBull = c.close >= c.open;
+            const color = isBull ? '#EF4444' : '#22C55E';
+
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = 1.5;
+
+            const centerX = x + barW / 2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, yHigh);
+            ctx.lineTo(centerX, yLow);
+            ctx.stroke();
+
+            const bodyW = Math.max(4, barW * 0.68);
+            const bodyX = centerX - bodyW / 2;
+            const bodyY = Math.min(yOpen, yClose);
+            const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+            ctx.fillRect(bodyX, bodyY, bodyW, bodyH);
+          });
+        }
+      };
+
+      // ==========================================
+      // 3. 飛行與翻牌動畫工具 (Non-blocking & Async)
+      // ==========================================
+      function flyElement(fromEl, toEl, cloneHtml, durationMs = 320) {
+        return new Promise((resolve) => {
+          if (!fromEl || !toEl) { resolve(); return; }
+          const r1 = fromEl.getBoundingClientRect();
+          const r2 = toEl.getBoundingClientRect();
+          if (r1.width === 0 || r2.width === 0) { resolve(); return; }
+
+          const clone = document.createElement('div');
+          clone.className = 'flying-clone';
+          clone.innerHTML = cloneHtml;
+          clone.style.left = r1.left + 'px';
+          clone.style.top = r1.top + 'px';
+          clone.style.width = r1.width + 'px';
+          clone.style.height = r1.height + 'px';
+          document.body.appendChild(clone);
+
+          const dx = (r2.left + r2.width / 2) - (r1.left + r1.width / 2);
+          const dy = (r2.top + r2.height / 2) - (r1.top + r1.height / 2);
+
+          clone.getBoundingClientRect();
+          clone.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${durationMs}ms ease`;
+          clone.style.transform = `translate(${dx}px, ${dy}px) scale(0.92)`;
+
+          setTimeout(() => {
+            clone.remove();
+            resolve();
+          }, durationMs + 20);
+        });
+      }
+
+      // ==========================================
+      // 4. 遊戲狀態機與核心引擎
+      // ==========================================
+      let state = {};
+
+      function getNetWorth(s = state) {
+        return Math.round(s.cash + s.shares * s.price - s.debt);
+      }
+
+      function initNewMatch() {
+        const goal = GOALS_POOL[Math.floor(Math.random() * GOALS_POOL.length)];
+        const envChoices = ['wolf', 'depression', 'ceo_affair'];
+        const playerEnvs = [
+          envChoices[Math.floor(Math.random() * envChoices.length)],
+          envChoices[Math.floor(Math.random() * envChoices.length)],
+          envChoices[Math.floor(Math.random() * envChoices.length)]
+        ];
+
+        const actionPool = shuffle([
+          'act_good_news', 'act_good_news', 'act_good_news',
+          'act_fake_news', 'act_fake_news', 'act_fake_news',
+          'act_bad_news', 'act_bad_news', 'act_bad_news',
+          'act_smear', 'act_smear', 'act_smear'
+        ]);
+        const drawnActions = actionPool.slice(0, 7);
+        const ampCards = Array(6).fill('amp_predict');
+
+        const buyDeck = shuffle([
+          ...Array(14).fill('buy_conservative'),
+          ...Array(3).fill('buy_aggressive'),
+          ...Array(3).fill('buy_allin')
+        ].map(makeCard));
+
+        const sellDeck = shuffle([
+          ...Array(14).fill('sell_normal'),
+          ...Array(3).fill('sell_escape')
+        ].map(makeCard));
+
+        const actionDeck = shuffle([
+          ...drawnActions.map(makeCard),
+          ...ampCards.map(makeCard)
+        ]);
+
+        const envDeck = shuffle(['wolf', 'depression', 'ceo_affair', ...playerEnvs]);
+
+        state = {
+          round: 1,
+          cash: INITIAL_CASH,
+          shares: 0,
+          avgCost: 0,
+          debt: 0,
+          price: INITIAL_PRICE,
+          roundStartPrice: INITIAL_PRICE,
+          goal,
+          playerEnvs,
+          drawnActions,
+          ampCards,
+          buyDeck,
+          buyTop: buyDeck.shift(),
+          buyDiscard: [],
+          sellDeck,
+          sellTop: sellDeck.shift(),
+          sellDiscard: [],
+          actionDeck,
+          actionDiscard: [],
+          hand: [],
+          slots: [
+            { card: null, amps: [], locked: false },
+            { card: null, amps: [], locked: false },
+            { card: null, amps: [], locked: false },
+            { card: null, amps: [], locked: false }
+          ],
+          envDeck,
+          env: null,
+          envTurnsLeft: 0,
+          guardFloorPrice: null,
+          depressionPending: false,
+          roundEndPrices: [INITIAL_PRICE],
+          maliciousSmearPending: 0,
+          isResolving: true,
+          fastMode: false
+        };
+
+        ChartEngine.clear();
+        document.getElementById('ui-log-list').innerHTML = '';
+        showOpeningModal();
+        renderAll();
+      }
+
+      async function startMatchFromModal() {
+        const modal = document.getElementById('modal-opening');
+        const banner = document.getElementById('open-goal-banner');
+        const envGrid = document.getElementById('open-env-list');
+        const actGrid = document.getElementById('open-action-amp-list');
+        const envStack = document.getElementById('ui-env-deck-stack');
+        const actStack = document.getElementById('ui-action-deck-stack');
+
+        // 目標往上移動消失 + 卡牌飛入對應牌庫
+        banner.classList.add('fly-up');
+        const fly1 = flyElement(envGrid, envStack, '<div class="card-back back-gray env-size">環境</div>', 380);
+        const fly2 = flyElement(actGrid, actStack, '<div class="card-back back-orange">行動／增幅</div>', 380);
+
+        modal.classList.add('fading-out');
+        await Promise.all([fly1, fly2, sleep(380)]);
+        modal.classList.add('hidden');
+        modal.classList.remove('fading-out');
+        banner.classList.remove('fly-up');
+
+        // 牌庫洗牌動畫
+        const envDeckEl = document.getElementById('ui-env-deck-card');
+        const actDeckEl = document.getElementById('ui-action-deck-card');
+        envDeckEl.classList.add('anim-shuffle');
+        actDeckEl.classList.add('anim-shuffle');
+
+        addLog(`對局開始！目標：【${state.goal.name}】— ${state.goal.desc}`, 'system');
+
+        // 同時依序生成開局 10 根 K 線（緩入緩出）
+        const finalOpenPrice = await ChartEngine.animateOpening10Candles();
+        state.price = finalOpenPrice;
+        state.roundStartPrice = finalOpenPrice;
+        state.roundEndPrices = [finalOpenPrice];
+
+        envDeckEl.classList.remove('anim-shuffle');
+        actDeckEl.classList.remove('anim-shuffle');
+
+        await startRound(1);
+      }
+
+      async function switchEnvironmentWithAnim(envKey, isNationalFund = false) {
+        const activeSlot = document.getElementById('ui-env-active-slot');
+        const existingCard = activeSlot.querySelector('.game-card');
+
+        // 舊環境牌先往上移動消失
+        if (existingCard) {
+          existingCard.classList.add('anim-env-out');
+          await sleep(340);
+        }
+
+        state.env = { ...ENV_TEMPLATES[envKey] };
+        state.envTurnsLeft = 3;
+        renderEnvironmentZone(true, isNationalFund);
+        await sleep(300);
+      }
+
+      async function startRound(roundNum) {
+        state.isResolving = true;
+        state.round = roundNum;
+        state.roundStartPrice = state.price;
+        renderTopBar();
+        renderControls();
+
+        // 環境牌切換檢定：第 1、4、7、10、13 回合
+        if ([1, 4, 7, 10, 13].includes(roundNum)) {
+          let triggeredNationalFund = false;
+          if (roundNum >= 4 && state.roundEndPrices.length >= 4) {
+            const price3Ago = state.roundEndPrices[state.roundEndPrices.length - 4];
+            const dropPct = (price3Ago - state.price) / price3Ago;
+            if (dropPct >= 0.20) triggeredNationalFund = true;
+          }
+
+          if (triggeredNationalFund) {
+            if (state.envDeck.length > 0) state.envDeck.shift();
+            state.guardFloorPrice = state.price;
+            state.depressionPending = false;
+            await switchEnvironmentWithAnim('national_fund', true);
+            addLog(`🛡️ 近 3 回合股價下跌達 20% 以上，觸發【國安基金進場】！護盤基準價 $${state.guardFloorPrice.toLocaleString()}`, 'env');
+          } else if (state.envDeck.length > 0) {
+            const envKey = state.envDeck.shift();
+            state.guardFloorPrice = null;
+            state.depressionPending = (envKey === 'depression');
+            await switchEnvironmentWithAnim(envKey, false);
+            addLog(`🌐 第 ${roundNum} 回合環境切換：【${state.env.name}】— ${state.env.desc}`, 'env');
+          }
+        } else {
+          state.envTurnsLeft = Math.max(1, state.envTurnsLeft - 1);
+          renderEnvironmentZone(false, false);
+        }
+
+        // 抽 6 張行動/增幅牌（牌背飛入手牌區後翻開）
+        await drawActionCardsAnimated(6);
+        resetSlotsState();
+        state.isResolving = false;
+        renderAll();
+      }
+
+      async function drawActionCardsAnimated(count) {
+        const deckEl = document.getElementById('ui-action-deck-card');
+        const handZone = document.getElementById('ui-hand-zone');
+        const flyDur = state.fastMode ? 120 : 240;
+        const stagger = state.fastMode ? 40 : 85;
+        let drawn = 0;
+
+        for (let i = 0; i < count; i++) {
+          if (state.actionDeck.length === 0) {
+            if (state.actionDiscard.length === 0) break;
+            state.actionDeck = shuffle(state.actionDiscard);
+            state.actionDiscard = [];
+            addLog('♻️ 行動牌庫已抽乾，重洗棄牌堆！', 'system');
+          }
+          const card = state.actionDeck.shift();
+          drawn++;
+
+          // 飛行牌背動畫（不阻塞下一張錯開起飛）
+          flyElement(deckEl, handZone, '<div class="card-back back-orange">行動／增幅</div>', flyDur).then(() => {
+            state.hand.push(card);
+            renderHandAndDecks(card.uid);
+            handZone.scrollLeft = handZone.scrollWidth;
+          });
+
+          renderTopBar();
+          await sleep(stagger);
+        }
+        await sleep(flyDur);
+        if (drawn > 0) {
+          addLog(`🃏 第 ${state.round} 回合抽取 ${drawn} 張牌進入手牌。`, 'system');
+        }
+      }
+
+      function flipNextBuyTop() {
+        if (state.buyDeck.length === 0 && state.buyDiscard.length > 0) {
+          state.buyDeck = shuffle(state.buyDiscard);
+          state.buyDiscard = [];
+          addLog('♻️ 買入牌堆已抽乾，自動重洗棄牌堆！', 'system');
+        }
+        state.buyTop = state.buyDeck.length > 0 ? state.buyDeck.shift() : null;
+      }
+
+      function flipNextSellTop() {
+        if (state.sellDeck.length === 0 && state.sellDiscard.length > 0) {
+          state.sellDeck = shuffle(state.sellDiscard);
+          state.sellDiscard = [];
+          addLog('♻️ 賣出牌堆已抽乾，自動重洗棄牌堆！', 'system');
+        }
+        state.sellTop = state.sellDeck.length > 0 ? state.sellDeck.shift() : null;
+      }
+
+      function resetSlotsState() {
+        state.slots = [
+          { card: null, amps: [], locked: false },
+          { card: null, amps: [], locked: false },
+          { card: null, amps: [], locked: false },
+          { card: null, amps: [], locked: false }
+        ];
+      }
+
+      function getLastFilledSlotIndex() {
+        for (let i = state.slots.length - 1; i >= 0; i--) {
+          if (state.slots[i].card !== null) return i;
+        }
+        return -1;
+      }
+
+      function returnSlotCard(slotIdx, force = false) {
+        if (state.isResolving) return;
+        const lastIdx = getLastFilledSlotIndex();
+        if (!force && slotIdx !== lastIdx) {
+          addLog('⚠️ 先進後出規則：只能從最後放入的行動格開始移出！', 'warn');
+          return;
+        }
+        const slot = state.slots[slotIdx];
+        if (!slot || !slot.card) return;
+
+        const card = slot.card;
+        if (slot.amps.length > 0) {
+          state.hand.push(...slot.amps);
+          slot.amps = [];
+        }
+
+        if (card.type === 'buy') {
+          if (state.buyTop) state.buyDeck.unshift(state.buyTop);
+          state.buyTop = card;
+        } else if (card.type === 'sell') {
+          if (state.sellTop) state.sellDeck.unshift(state.sellTop);
+          state.sellTop = card;
+        } else {
+          state.hand.push(card);
+        }
+
+        slot.card = null;
+        if (card.key === 'buy_allin') {
+          state.slots.forEach(s => { s.locked = false; });
+        }
+
+        renderAll();
+      }
+
+      function clearAllSlots() {
+        if (state.isResolving) return;
+        for (let i = 3; i >= 0; i--) {
+          if (state.slots[i].card) returnSlotCard(i, true);
+        }
+      }
+
+      function placeCardInSlot(sourceType, cardUid, targetSlotIdx, sourceEl = null) {
+        if (state.isResolving) return;
+
+        let draggedCard = null;
+        if (sourceType === 'hand') {
+          const idx = state.hand.findIndex(c => c.uid === cardUid);
+          if (idx === -1) return;
+          draggedCard = state.hand[idx];
+        } else if (sourceType === 'buyTop' && state.buyTop && state.buyTop.uid === cardUid) {
+          draggedCard = state.buyTop;
+        } else if (sourceType === 'sellTop' && state.sellTop && state.sellTop.uid === cardUid) {
+          draggedCard = state.sellTop;
+        }
+
+        if (!draggedCard) return;
+
+        // 增幅牌：疊加在買/賣牌上
+        if (draggedCard.type === 'amp') {
+          const slot = state.slots[targetSlotIdx];
+          if (!slot || slot.locked || !slot.card || (slot.card.type !== 'buy' && slot.card.type !== 'sell')) {
+            addLog('⚠️ 「精準預測」只能疊加在已放置於行動格的【買入】或【賣出】牌上！', 'warn');
+            return;
+          }
+          state.hand = state.hand.filter(c => c.uid !== cardUid);
+          slot.amps.push(draggedCard);
+          renderAll();
+          return;
+        }
+
+        // 5 倍梭哈槓桿：行動格已有牌時不可放入
+        if (draggedCard.key === 'buy_allin') {
+          const hasAnyCard = state.slots.some(s => s.card !== null);
+          if (hasAnyCard) {
+            addLog('⚠️ 行動格已有其他卡牌，無法放入【5倍梭哈槓桿】！請先清空行動格。', 'warn');
+            return;
+          }
+          if (sourceType === 'buyTop') flipNextBuyTop();
+          else if (sourceType === 'hand') state.hand = state.hand.filter(c => c.uid !== cardUid);
+          state.slots[0].card = draggedCard;
+          for (let i = 1; i < 4; i++) state.slots[i].locked = true;
+          renderAll(sourceType === 'buyTop' ? 'buyTop' : null);
+          return;
+        }
+
+        // 先進後出：依序放入第 1→4 格
+        const nextIdx = state.slots.findIndex(s => !s.locked && !s.card);
+        if (nextIdx === -1) {
+          addLog('⚠️ 行動格已滿，請先移出最後一張牌或開始結算。', 'warn');
+          return;
+        }
+
+        // 買賣牌飛行 + 頂牌翻開（非阻塞同步動畫）
+        const isBuyOrSell = (sourceType === 'buyTop' || sourceType === 'sellTop');
+        const targetSlotEl = document.querySelectorAll('.action-slot')[nextIdx];
+        if (isBuyOrSell && sourceEl && targetSlotEl) {
+          const backClass = sourceType === 'buyTop' ? 'back-blue' : 'back-red';
+          flyElement(sourceEl, targetSlotEl, `<div class="card-back ${backClass}">${draggedCard.name}</div>`, 240);
+        }
+
+        if (sourceType === 'hand') {
+          state.hand = state.hand.filter(c => c.uid !== cardUid);
+        } else if (sourceType === 'buyTop') {
+          flipNextBuyTop();
+        } else if (sourceType === 'sellTop') {
+          flipNextSellTop();
+        }
+
+        state.slots[nextIdx].card = draggedCard;
+        renderAll(isBuyOrSell ? sourceType : null);
+      }
+
+      function isReadyToResolve() {
+        const hasAllIn = state.slots.some(s => s.card && s.card.key === 'buy_allin');
+        if (hasAllIn) return true;
+        return state.slots.every(s => s.card !== null);
+      }
+
+      function clampWithGuard(newPrice) {
+        let finalP = Math.max(50, Math.round(newPrice));
+        if (state.env && state.env.key === 'national_fund' && state.guardFloorPrice !== null) {
+          if (finalP < state.guardFloorPrice) finalP = state.guardFloorPrice;
+        }
+        return finalP;
+      }
+
+      function executeBuy(leverage, ampCount) {
+        const mult = Math.pow(0.8, ampCount);
+        const unitCost = Math.round(state.price * mult);
+        if (state.cash < unitCost) {
+          addLog(`⚠️ 現金不足 ($${state.cash.toLocaleString()} < $${unitCost.toLocaleString()})，買入失敗跳過。`, 'warn');
+          return;
+        }
+        state.cash -= unitCost;
+        const addedDebt = (leverage - 1) * unitCost;
+        state.debt += addedDebt;
+
+        const prevTotalCost = state.avgCost * state.shares;
+        state.shares += leverage;
+        state.avgCost = (prevTotalCost + leverage * unitCost) / state.shares;
+
+        const ampText = ampCount > 0 ? `（精準預測 ×${ampCount}，單價 $${unitCost.toLocaleString()}）` : `（單價 $${unitCost.toLocaleString()}）`;
+        const levText = leverage > 1 ? `${leverage} 倍槓桿買入 ${leverage} 股（借款 +$${addedDebt.toLocaleString()}）` : `買入 1 股`;
+        addLog(`🔵 ${levText}${ampText}`, 'bull');
+      }
+
+      function executeSell(isForcedEscape, ampCount) {
+        if (state.shares <= 0) {
+          addLog(`⚠️ 目前無持股，賣出跳過。`, 'warn');
+          return;
+        }
+        const escMult = isForcedEscape ? 0.9 : 1.0;
+        const ampMult = Math.pow(1.2, ampCount);
+        const unitSell = Math.round(state.price * escMult * ampMult);
+
+        let bonus = 0;
+        if (state.env && state.env.key === 'wolf' && unitSell > state.avgCost) {
+          bonus = Math.round(unitSell - state.avgCost);
+        }
+        const proceeds = unitSell + bonus;
+
+        let repay = 0;
+        if (state.debt > 0) {
+          repay = state.shares === 1 ? state.debt : Math.min(state.debt, Math.round(state.debt / state.shares));
+        }
+
+        state.cash += (proceeds - repay);
+        state.debt -= repay;
+        state.shares -= 1;
+        if (state.shares === 0) {
+          state.avgCost = 0;
+          state.debt = 0;
+        }
+
+        const wolfText = bonus > 0 ? `【華爾街之狼】獲利加倍 +$${bonus.toLocaleString()} ` : '';
+        const debtText = repay > 0 ? `，償還借款 $${repay.toLocaleString()}` : '';
+        addLog(`🔴 賣出 1 股得 $${proceeds.toLocaleString()} ${wolfText}${debtText}`, 'bear');
+      }
+
+      // ==========================================
+      // 5. 嚴格序列結算動畫 (每格 1 根 K 線 + 卡牌升起燒毀)
+      // ==========================================
+      async function resolveRound() {
+        if (state.isResolving || !isReadyToResolve()) return;
+        state.isResolving = true;
+        renderControls();
+
+        const dur = (ms) => state.fastMode ? Math.round(ms * 0.32) : ms;
+
+        // 跨回合「惡意抹黑」延續效應
+        if (state.maliciousSmearPending > 0) {
+          state.maliciousSmearPending -= 1;
+          const oldP = state.price;
+          const nextP = clampWithGuard(oldP * 0.9);
+          ChartEngine.current = { open: oldP, high: oldP, low: oldP, close: oldP };
+          await ChartEngine.animateCandleMove(oldP, nextP, dur(1280));
+          ChartEngine.commitCurrentCandle();
+          state.price = nextP;
+          addLog(`🗞️ 【惡意抹黑】延續效應發作！股價下跌 -10% ($${oldP.toLocaleString()} → $${state.price.toLocaleString()})`, 'warn');
+          renderTopBar();
+        }
+
+        for (let i = 0; i < 4; i++) {
+          renderSlots(i);
+          const slot = state.slots[i];
+
+          // 1. 步驟 A：計算隨機波動並建立本行動格的新 K 線（緩入緩出）
+          const beforeTickP = state.price;
+          let stepAPrice = beforeTickP;
+          if (state.env && state.env.key === 'depression' && state.depressionPending) {
+            state.depressionPending = false;
+            stepAPrice = clampWithGuard(beforeTickP * 0.90);
+            addLog(`格 ${i + 1} [環境：市場蕭條] 翻開首格波動 -10% ($${beforeTickP.toLocaleString()} → $${stepAPrice.toLocaleString()})`, 'bear');
+          } else if (state.env && state.env.key === 'ceo_affair') {
+            stepAPrice = clampWithGuard(beforeTickP * 0.95);
+            addLog(`格 ${i + 1} [環境：CEO外遇] 隨機波動固定 -5% ($${beforeTickP.toLocaleString()} → $${stepAPrice.toLocaleString()})`, 'bear');
+          } else {
+            const tickPct = ChartEngine.sampleRandomDelta(beforeTickP);
+            stepAPrice = clampWithGuard(beforeTickP * (1 + tickPct));
+            const pctStr = (tickPct >= 0 ? '+' : '') + (tickPct * 100).toFixed(2) + '%';
+            addLog(`格 ${i + 1} [系統波動] ${pctStr} ($${beforeTickP.toLocaleString()} → $${stepAPrice.toLocaleString()})`, tickPct >= 0 ? 'bull' : 'bear');
+          }
+
+          ChartEngine.current = { open: beforeTickP, high: beforeTickP, low: beforeTickP, close: beforeTickP };
+          await ChartEngine.animateCandleMove(beforeTickP, stepAPrice, dur(1280));
+          state.price = stepAPrice;
+          showFloatingDelta(stepAPrice - beforeTickP);
+          renderTopBar();
+
+          // 2. 步驟 B：卡牌向上升起並燒毀 + 效果呈現於同一根 K 線上
+          if (!slot.locked && slot.card) {
+            const card = slot.card;
+            const ampCount = slot.amps.length;
+
+            // 燒毀動畫
+            const slotEl = document.querySelectorAll('.action-slot')[i];
+            const cardEl = slotEl ? slotEl.querySelector('.game-card') : null;
+            if (cardEl) {
+              const burnMs = dur(420);
+              cardEl.style.setProperty('--burn-dur', burnMs + 'ms');
+              cardEl.classList.add('anim-burn-out');
+              await sleep(burnMs);
+            }
+
+            let targetPrice = state.price;
+            let hasPriceMove = false;
+
+            if (card.key === 'buy_conservative') {
+              executeBuy(1, ampCount);
+            } else if (card.key === 'buy_aggressive') {
+              executeBuy(2, ampCount);
+              await drawActionCardsAnimated(2);
+            } else if (card.key === 'buy_allin') {
+              executeBuy(5, ampCount);
+            } else if (card.key === 'sell_normal') {
+              executeSell(false, ampCount);
+            } else if (card.key === 'sell_escape') {
+              executeSell(true, ampCount);
+              if (state.hand.length > 0) {
+                const discCount = state.hand.length;
+                state.actionDiscard.push(...state.hand);
+                state.hand = [];
+                addLog(`💨 【強制逃脫】棄掉剩餘 ${discCount} 張手牌！`, 'warn');
+              }
+            } else if (card.key === 'act_good_news') {
+              targetPrice = clampWithGuard(state.price * 1.05);
+              hasPriceMove = true;
+              addLog(`📈 【利好消息】股價上漲 +5% ($${state.price.toLocaleString()} → $${targetPrice.toLocaleString()})`, 'bull');
+            } else if (card.key === 'act_fake_news') {
+              if (Math.random() < 0.20) {
+                targetPrice = clampWithGuard(state.price * 0.95);
+                addLog(`🚨 【假消息被識破！】市場恐慌倒跌 -5% ($${state.price.toLocaleString()} → $${targetPrice.toLocaleString()})`, 'warn');
+              } else {
+                targetPrice = clampWithGuard(state.price * 1.10);
+                addLog(`📣 【假消息奏效】股價上漲 +10% ($${state.price.toLocaleString()} → $${targetPrice.toLocaleString()})`, 'bull');
+              }
+              hasPriceMove = true;
+            } else if (card.key === 'act_bad_news') {
+              targetPrice = clampWithGuard(state.price * 0.95);
+              hasPriceMove = true;
+              addLog(`📉 【負面新聞】股價下跌 -5% ($${state.price.toLocaleString()} → $${targetPrice.toLocaleString()})`, 'bear');
+            } else if (card.key === 'act_smear') {
+              targetPrice = clampWithGuard(state.price * 0.90);
+              hasPriceMove = true;
+              state.maliciousSmearPending += 1;
+              addLog(`💣 【惡意抹黑】股價下跌 -10% ($${state.price.toLocaleString()} → $${targetPrice.toLocaleString()})，下回合將持續發作！`, 'bear');
+              if (Math.random() < 0.10) {
+                const fine = state.price;
+                state.cash -= fine;
+                addLog(`⚖️ 【惡意抹黑被抓！】遭主管機關重罰 1 股金額 -$${fine.toLocaleString()}！`, 'warn');
+              }
+            }
+
+            // 若行動牌造成股價變化，將效果動畫呈現在同一根 K 線上
+            if (hasPriceMove) {
+              const preActP = state.price;
+              await ChartEngine.animateCandleMove(preActP, targetPrice, dur(1360));
+              state.price = targetPrice;
+              showFloatingDelta(targetPrice - preActP);
+            }
+
+            // 棄牌回收
+            if (card.type === 'buy') state.buyDiscard.push(card);
+            else if (card.type === 'sell') state.sellDiscard.push(card);
+            else state.actionDiscard.push(card);
+            if (slot.amps.length > 0) state.actionDiscard.push(...slot.amps);
+            slot.card = null;
+            slot.amps = [];
+
+            renderTopBar();
+            renderHandAndDecks();
+          } else {
+            addLog(`格 ${i + 1} [休市空過] 僅執行系統隨機波動。`, 'system');
+            await sleep(dur(180));
+          }
+
+          // 本格 K 線正式收盤入列，再進行下一格
+          ChartEngine.commitCurrentCandle();
+          await sleep(dur(100));
+        }
+
+        state.roundEndPrices.push(state.price);
+        state.isResolving = false;
+
+        if (state.round >= TOTAL_ROUNDS) {
+          showEndgameModal();
+        } else {
+          await startRound(state.round + 1);
+        }
+      }
+
+      // ==========================================
+      // 6. UI 渲染與拖曳互動
+      // ==========================================
+      function addLog(msg, category = 'system') {
+        const list = document.getElementById('ui-log-list');
+        const el = document.createElement('div');
+        el.className = `log-item log-${category}`;
+        el.innerText = `[R${state.round}] ${msg}`;
+        list.prepend(el);
+      }
+
+      let floatTimer = null;
+      function showFloatingDelta(delta) {
+        if (delta === 0) return;
+        const el = document.getElementById('ui-floating-delta');
+        el.innerText = (delta > 0 ? '+$' : '-$') + Math.abs(delta).toLocaleString();
+        el.style.background = delta > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(34,197,94,0.22)';
+        el.style.color = delta > 0 ? '#FCA5A5' : '#86EFAC';
+        el.style.border = `1px solid ${delta > 0 ? '#EF4444' : '#22C55E'}`;
+        el.classList.add('show');
+        clearTimeout(floatTimer);
+        floatTimer = setTimeout(() => el.classList.remove('show'), 750);
+      }
+
+      function createCardElement(card, sourceType, inSlot = false) {
+        const el = document.createElement('div');
+        el.className = `game-card card-${card.type}` + (inSlot ? ' in-slot' : '');
+        el.draggable = !state.isResolving;
+
+        el.innerHTML = `
+          <span class="card-type-tag tag-${card.type}">${card.typeLabel}</span>
+          <div class="card-title">${card.name}</div>
+          <div class="card-desc">${card.desc}</div>
+        `;
+
+        el.addEventListener('dragstart', (e) => {
+          if (state.isResolving) { e.preventDefault(); return; }
+          e.dataTransfer.setData('text/plain', JSON.stringify({
+            sourceType,
+            uid: card.uid,
+            type: card.type
+          }));
+        });
+
+        if (!inSlot) {
+          el.addEventListener('click', () => {
+            if (state.isResolving) return;
+            if (card.type === 'amp') {
+              let targetIdx = -1;
+              for (let i = state.slots.length - 1; i >= 0; i--) {
+                const s = state.slots[i];
+                if (!s.locked && s.card && (s.card.type === 'buy' || s.card.type === 'sell')) {
+                  targetIdx = i;
+                  break;
+                }
+              }
+              if (targetIdx !== -1) placeCardInSlot(sourceType, card.uid, targetIdx, el);
+              else addLog('⚠️ 請先將買入或賣出牌放入行動格，再使用「精準預測」。', 'warn');
+            } else {
+              placeCardInSlot(sourceType, card.uid, 0, el);
+            }
+          });
+        }
+
+        return el;
+      }
+
+      function renderEnvironmentZone(animateFlip = false, highlightGuard = false) {
+        document.getElementById('ui-env-deck-count').innerText = state.envDeck ? state.envDeck.length : 0;
+        document.getElementById('ui-env-turns').innerText = state.env ? `剩餘 ${state.envTurnsLeft} 回合` : '剩餘 - 回合';
+
+        const activeSlot = document.getElementById('ui-env-active-slot');
+        if (!state.env) {
+          activeSlot.innerHTML = '<div class="card-back back-gray env-size" style="opacity:0.45;">尚未抽牌</div>';
+          return;
+        }
+
+        const borderStyle = highlightGuard ? 'border-color: #A855F7; box-shadow: 0 0 14px rgba(168,85,247,0.6);' : '';
+        activeSlot.innerHTML = `
+          <div class="game-card card-env env-card ${animateFlip ? 'anim-flip-in' : ''}" style="${borderStyle}">
+            <span class="card-type-tag tag-env">環境</span>
+            <div class="card-title">${state.env.name}</div>
+            <div class="card-desc">${state.env.desc}</div>
+          </div>
+        `;
+      }
+
+      function renderTopBar() {
+        document.getElementById('ui-round').innerText = `${state.round} / ${TOTAL_ROUNDS}`;
+        const cashEl = document.getElementById('ui-cash');
+        cashEl.innerText = (state.cash < 0 ? '-$' : '$') + Math.abs(state.cash).toLocaleString();
+        cashEl.className = 'stat-value mono ' + (state.cash < 0 ? 'text-green' : '');
+
+        document.getElementById('ui-shares').innerText = `${state.shares} 股 ($${state.debt.toLocaleString()} 借)`;
+
+        const pnlEl = document.getElementById('ui-pnl');
+        if (state.shares > 0 && state.avgCost > 0) {
+          const pnl = Math.round((state.price - state.avgCost) * state.shares);
+          const pct = ((state.price - state.avgCost) / state.avgCost) * 100;
+          const sign = pnl >= 0 ? '+' : '-';
+          const pctSign = pct >= 0 ? '+' : '';
+          pnlEl.innerText = `${sign}$${Math.abs(pnl).toLocaleString()} (${pctSign}${pct.toFixed(1)}%)`;
+          pnlEl.className = 'stat-value mono ' + (pnl >= 0 ? 'text-red' : 'text-green');
+        } else {
+          pnlEl.innerText = '$0 (0.0%)';
+          pnlEl.className = 'stat-value mono';
+        }
+
+        const netWorth = getNetWorth();
+        const nwEl = document.getElementById('ui-networth');
+        nwEl.innerText = (netWorth < 0 ? '-$' : '$') + Math.abs(netWorth).toLocaleString();
+        nwEl.className = 'stat-value mono ' + (netWorth >= INITIAL_CASH ? 'text-red' : 'text-green');
+
+        document.getElementById('ui-goal-name').innerText = `目標：${state.goal.name}`;
+        document.getElementById('ui-goal-desc').innerText = state.goal.desc;
+        const prog = state.goal.progress(state);
+        document.getElementById('ui-goal-pct').innerText = `${prog}%`;
+        document.getElementById('ui-goal-bar').style.width = `${prog}%`;
+
+        document.getElementById('ui-stock-price').innerText = `$${state.price.toLocaleString()}`;
+        const rDelta = ((state.price - state.roundStartPrice) / state.roundStartPrice) * 100;
+        const deltaEl = document.getElementById('ui-stock-delta');
+        deltaEl.innerText = `${rDelta >= 0 ? '+' : ''}${rDelta.toFixed(2)}%`;
+        deltaEl.className = 'chart-delta mono ' + (rDelta >= 0 ? 'text-red' : 'text-green');
+
+        const sr = ChartEngine.getSupportResistance();
+        document.getElementById('ui-sr-info').innerText = `支撐: $${sr.support.toLocaleString()} | 壓力: $${sr.resistance.toLocaleString()}`;
+
+        document.getElementById('ui-deck-counts').innerText = `牌庫: ${state.actionDeck.length} | 棄牌: ${state.actionDiscard.length}`;
+        document.getElementById('ui-action-deck-count').innerText = `${state.actionDeck.length}張`;
+      }
+
+      function renderSlots(activeIdx = -1) {
+        const grid = document.getElementById('ui-slots-grid');
+        grid.innerHTML = '';
+        const lastIdx = getLastFilledSlotIndex();
+
+        state.slots.forEach((slot, idx) => {
+          const box = document.createElement('div');
+          box.className = 'action-slot';
+          if (slot.locked) box.classList.add('locked-skip');
+          if (idx === activeIdx) box.classList.add('active-resolving');
+
+          const label = document.createElement('span');
+          label.className = 'slot-title';
+          label.innerText = `行動格 ${idx + 1}`;
+          box.appendChild(label);
+
+          if (slot.locked) {
+            const ph = document.createElement('div');
+            ph.className = 'slot-placeholder';
+            ph.innerText = '🔒 休市／空過\n(5倍梭哈鎖定)';
+            box.appendChild(ph);
+          } else if (slot.card) {
+            const isLast = (idx === lastIdx);
+            if (slot.amps.length > 0) {
+              const badge = document.createElement('div');
+              badge.className = 'amp-badge';
+              badge.innerText = `精準預測 ×${slot.amps.length}`;
+              box.appendChild(badge);
+            }
+            const cardEl = createCardElement(slot.card, `slot:${idx}`, true);
+            cardEl.draggable = !state.isResolving && isLast;
+            if (!state.isResolving && isLast) {
+              const retBtn = document.createElement('button');
+              retBtn.className = 'card-return-btn';
+              retBtn.title = '移出最後放入的卡牌 (先進後出)';
+              retBtn.innerText = '✕';
+              retBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                returnSlotCard(idx);
+              });
+              cardEl.appendChild(retBtn);
+            }
+            box.appendChild(cardEl);
+          } else {
+            const ph = document.createElement('div');
+            ph.className = 'slot-placeholder';
+            ph.innerText = '點擊或拖曳卡牌\n依序填入';
+            box.appendChild(ph);
+          }
+
+          box.addEventListener('dragover', (e) => {
+            if (state.isResolving || slot.locked) return;
+            e.preventDefault();
+            if (slot.card && (slot.card.type === 'buy' || slot.card.type === 'sell')) {
+              box.classList.add('amp-over');
+            } else {
+              box.classList.add('drag-over');
+            }
+          });
+
+          box.addEventListener('dragleave', () => {
+            box.classList.remove('drag-over', 'amp-over');
+          });
+
+          box.addEventListener('drop', (e) => {
+            e.preventDefault();
+            box.classList.remove('drag-over', 'amp-over');
+            if (state.isResolving || slot.locked) return;
+            try {
+              const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+              if (!payload.sourceType.startsWith('slot:')) {
+                placeCardInSlot(payload.sourceType, payload.uid, idx);
+              }
+            } catch (_) {}
+          });
+
+          grid.appendChild(box);
+        });
+      }
+
+      function renderHandAndDecks(flipSourceOrUid = null) {
+        const handZone = document.getElementById('ui-hand-zone');
+        handZone.innerHTML = '';
+        document.getElementById('ui-hand-count').innerText = `手牌: ${state.hand.length} 張`;
+
+        if (state.hand.length === 0) {
+          handZone.innerHTML = '<div style="color:#6B7280; font-size:12px; margin:auto;">目前無手牌</div>';
+        } else {
+          state.hand.forEach(c => {
+            const cardEl = createCardElement(c, 'hand', false);
+            if (flipSourceOrUid === c.uid) cardEl.classList.add('anim-flip-in');
+            handZone.appendChild(cardEl);
+          });
+        }
+
+        function renderDeckTopWithFlip(box, card, sourceType, backClass, label, shouldFlip) {
+          box.innerHTML = '';
+          if (!card) return;
+          if (shouldFlip) {
+            const backEl = document.createElement('div');
+            backEl.className = `card-back ${backClass} anim-flip-back-out`;
+            backEl.innerText = label;
+            box.appendChild(backEl);
+            setTimeout(() => {
+              // 若期間頂牌已被抽換，仍顯示最新的 state 頂牌
+              const latestCard = sourceType === 'buyTop' ? state.buyTop : state.sellTop;
+              box.innerHTML = '';
+              if (latestCard) {
+                const faceEl = createCardElement(latestCard, sourceType, false);
+                faceEl.classList.add('anim-flip-in');
+                box.appendChild(faceEl);
+              }
+            }, 160);
+          } else {
+            box.appendChild(createCardElement(card, sourceType, false));
+          }
+        }
+
+        // Buy Deck Top
+        const buyCount = state.buyDeck.length + (state.buyTop ? 1 : 0);
+        document.getElementById('ui-buy-count').innerText = `${buyCount}張`;
+        renderDeckTopWithFlip(
+          document.getElementById('ui-buy-top'),
+          state.buyTop,
+          'buyTop',
+          'back-blue',
+          '買入牌',
+          flipSourceOrUid === 'buyTop'
+        );
+
+        // Sell Deck Top
+        const sellCount = state.sellDeck.length + (state.sellTop ? 1 : 0);
+        document.getElementById('ui-sell-count').innerText = `${sellCount}張`;
+        renderDeckTopWithFlip(
+          document.getElementById('ui-sell-top'),
+          state.sellTop,
+          'sellTop',
+          'back-red',
+          '賣出牌',
+          flipSourceOrUid === 'sellTop'
+        );
+      }
+
+      function renderControls() {
+        const btnResolve = document.getElementById('btn-resolve');
+        const btnClear = document.getElementById('btn-clear-slots');
+        const hint = document.getElementById('ui-resolve-hint');
+
+        const ready = isReadyToResolve();
+        btnResolve.disabled = state.isResolving || !ready;
+        btnClear.disabled = state.isResolving;
+
+        if (state.isResolving) {
+          hint.innerText = '⏳ 動畫結算進行中...';
+        } else if (ready) {
+          hint.innerText = '✅ 已就緒，點擊開始結算！';
+        } else {
+          const filled = state.slots.filter(s => s.card !== null).length;
+          hint.innerText = `請依序填滿 4 個行動格 (${filled}/4)`;
+        }
+      }
+
+      function renderAll(flipSourceOrUid = null) {
+        renderTopBar();
+        renderEnvironmentZone(false, state.env && state.env.key === 'national_fund');
+        renderSlots(-1);
+        renderHandAndDecks(flipSourceOrUid);
+        renderControls();
+        ChartEngine.render();
+      }
+
+      function showOpeningModal() {
+        document.getElementById('open-goal-title').innerText = state.goal.name;
+        document.getElementById('open-goal-desc').innerText = state.goal.desc;
+
+        const envList = document.getElementById('open-env-list');
+        envList.innerHTML = state.playerEnvs.map(k => {
+          const e = ENV_TEMPLATES[k];
+          return `<div class="mini-card" style="border:3px solid #6B7280;"><span class="card-type-tag tag-env">環境</span><div>${e.name}</div><span class="mini-desc">${e.desc}</span></div>`;
+        }).join('');
+
+        const actAmpList = document.getElementById('open-action-amp-list');
+        const actHtml = state.drawnActions.map(k => {
+          const c = CARD_TEMPLATES[k];
+          return `<div class="mini-card" style="border:3px solid #F97316;"><span class="card-type-tag tag-action">行動</span><div>${c.name}</div><span class="mini-desc">${c.desc}</span></div>`;
+        }).join('');
+        const ampHtml = state.ampCards.map(k => {
+          const c = CARD_TEMPLATES[k];
+          return `<div class="mini-card" style="border:3px solid #A855F7;"><span class="card-type-tag tag-amp">增幅</span><div>${c.name}</div><span class="mini-desc">${c.desc}</span></div>`;
+        }).join('');
+        actAmpList.innerHTML = actHtml + ampHtml;
+
+        document.getElementById('modal-opening').classList.remove('hidden');
+      }
+
+      function showEndgameModal() {
+        const netWorth = getNetWorth();
+        const success = state.goal.check(state);
+
+        document.getElementById('end-title').innerText = success ? '🏆 達成目標！破產翻身成功！' : '📉 對局結束 — 未達成目標';
+        document.getElementById('end-title').className = success ? 'text-red' : 'text-amber';
+        document.getElementById('end-subtitle').innerText = success
+          ? `恭喜你完成「${state.goal.name}」，盈餘資源已依比例轉換為養成資源！`
+          : `未能達成「${state.goal.name}」，系統僅發放最低安慰獎勵。`;
+
+        document.getElementById('end-networth').innerText = `$${netWorth.toLocaleString()}`;
+        document.getElementById('end-cash').innerText = `$${state.cash.toLocaleString()}`;
+        document.getElementById('end-shares').innerText = `${state.shares} 股 / $${state.debt.toLocaleString()} 借`;
+        document.getElementById('end-price').innerText = `$${state.price.toLocaleString()}`;
+        document.getElementById('end-goal-result').innerText = `${state.goal.name} — ${success ? '✅ 達成' : '❌ 未達成'}`;
+        document.getElementById('end-goal-result').className = 'stat-value ' + (success ? 'text-green' : 'text-red');
+
+        document.getElementById('modal-endgame').classList.remove('hidden');
+      }
+
+      // ==========================================
+      // 7. 初始化與事件綁定
+      // ==========================================
+      window.addEventListener('DOMContentLoaded', () => {
+        const handZone = document.getElementById('ui-hand-zone');
+
+        handZone.addEventListener('dragover', (e) => {
+          if (state.isResolving) return;
+          e.preventDefault();
+          handZone.classList.add('drag-over');
+        });
+
+        handZone.addEventListener('dragleave', () => {
+          handZone.classList.remove('drag-over');
+        });
+
+        handZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          handZone.classList.remove('drag-over');
+          if (state.isResolving) return;
+          try {
+            const payload = JSON.parse(e.dataTransfer.getData('text/plain'));
+            if (payload.sourceType.startsWith('slot:')) {
+              const slotIdx = parseInt(payload.sourceType.split(':')[1], 10);
+              returnSlotCard(slotIdx);
+            }
+          } catch (_) {}
+        });
+
+        document.getElementById('btn-mode-single').addEventListener('click', () => {
+          document.getElementById('main-menu').classList.add('hidden');
+          document.getElementById('game-shell').classList.remove('hidden');
+          initNewMatch();
+        });
+
+        document.getElementById('btn-start-match').addEventListener('click', startMatchFromModal);
+        document.getElementById('btn-resolve').addEventListener('click', resolveRound);
+        document.getElementById('btn-clear-slots').addEventListener('click', clearAllSlots);
+
+        document.getElementById('btn-speed').addEventListener('click', () => {
+          state.fastMode = !state.fastMode;
+          const btn = document.getElementById('btn-speed');
+          btn.classList.toggle('fast', state.fastMode);
+          btn.innerText = state.fastMode ? '⚡ 動畫速度：加速' : '⏩ 動畫速度：正常';
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+          document.getElementById('modal-endgame').classList.add('hidden');
+          initNewMatch();
+        });
+
+        document.getElementById('btn-back-menu').addEventListener('click', () => {
+          document.getElementById('modal-endgame').classList.add('hidden');
+          document.getElementById('game-shell').classList.add('hidden');
+          document.getElementById('main-menu').classList.remove('hidden');
+        });
+
+        window.addEventListener('resize', () => ChartEngine.render());
+      });
+    })();
+  </script>
+</body>
+</html>
